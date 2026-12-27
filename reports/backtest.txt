@@ -1,0 +1,34 @@
+Walk-forward backtest: each match predicted only from earlier matches.
+Log loss and RPS: lower is better. Market = average closing 1X2 odds, margin removed (football-data.co.uk).
+
+Information            Season       n  log loss   market     RPS  market pick right  market
+No team news           2024-25    380    0.9664   0.9667  0.1959  0.1961      55.0%   55.5%
+No team news           2025-26    379    1.0206   1.0105  0.2073  0.2046      50.7%   49.6%
+No team news           2026-27    160    1.0328   1.0306  0.2068  0.2060      46.9%   47.5%
+No team news           All        919    1.0003   0.9959  0.2025  0.2013      51.8%   51.7%
+Matchday squad known   2024-25    380    0.9718   0.9667  0.1973  0.1961      54.5%   55.5%
+Matchday squad known   2025-26    379    1.0217   1.0105  0.2077  0.2046      48.8%   49.6%
+Matchday squad known   2026-27    160    1.0212   1.0306  0.2028  0.2060      49.4%   47.5%
+Matchday squad known   All        919    1.0010   0.9959  0.2026  0.2013      51.3%   51.7%
+Starting XI known      2024-25    380    0.9618   0.9667  0.1939  0.1961      55.0%   55.5%
+Starting XI known      2025-26    379    1.0112   1.0105  0.2046  0.2046      49.9%   49.6%
+Starting XI known      2026-27    160    1.0165   1.0306  0.2013  0.2060      51.2%   47.5%
+Starting XI known      All        919    0.9917   0.9959  0.1996  0.2013      52.2%   51.7%
+
+Calibration (matchday squad known): predicted vs actual frequency
+  0- 10%  n=  19  predicted 7.8%  actual 0.0%
+ 10- 20%  n= 270  predicted 16.3%  actual 14.1%
+ 20- 30%  n=1231  predicted 25.7%  actual 24.8%
+ 30- 40%  n= 487  predicted 34.6%  actual 34.7%
+ 40- 50%  n= 379  predicted 44.6%  actual 45.1%
+ 50- 60%  n= 221  predicted 54.4%  actual 59.7%
+ 60- 70%  n= 120  predicted 64.1%  actual 66.7%
+ 70-100%  n=  30  predicted 74.7%  actual 80.0%
+
+Factors tested
+Player line-ups            In   Knowing the starting XI improves log loss from 1.001 to 0.992.
+Official expected goals    In   Scaling chances to Opta's match totals improves log loss by 0.002.
+Rest and congestion        Out  Teams on 3 days' rest or less scored 6% more than predicted, plus or minus 26%: no measurable effect.
+Club-specific home edge    Out  A club's extra home edge one season says nothing about the next (correlations -0.18 and +0.22).
+New manager effect         Out  First 90 days: 4% fewer goals scored, 7% more conceded, both within noise.
+Promoted-team penalty      Out  Helped in 2024-25, then made both 2025-26 and 2026-27 worse. Player ratings already carry the league gap.

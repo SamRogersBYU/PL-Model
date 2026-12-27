@@ -1,0 +1,84 @@
+# Rebuilds the website and publishes it with GitHub Pages (free for public repos).
+# One-time setup: Settings -> Pages -> Source: GitHub Actions.
+# GitHub's own timer is unreliable, so an outside job (cron-job.org) should start this every 15 minutes; see README.
+name: pl-model
+
+on:
+  schedule:
+    - cron: "11 5,11,17,23 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["plmodel/**", "pl.py", "reports/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pl-model
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Restore this season's data
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/matches/*-2026.jsonl.gz
+            data/log
+            data/opta.json
+          key: pl-data-${{ github.run_id }}
+          restore-keys: pl-data-
+
+      - name: Update stats, injuries, predictions and website
+        run: python pl.py run
+
+      - name: Save this season's data
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/matches/*-2026.jsonl.gz
+            data/log
+            data/opta.json
+          key: pl-data-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Once a day, keep the prediction log in the repo so the record survives if the cache is cleared.
+      - name: Daily backup of the prediction log
+        continue-on-error: true
+        run: |
+          last=$(cat data/log/backup.txt 2>/dev/null || echo none)
+          today=$(date -u +%F)
+          if [ "$last" != "$today" ]; then
+            echo "$today" > data/log/backup.txt
+            git config user.name "pl-model-bot"
+            git config user.email "pl-model-bot@users.noreply.github.com"
+            git add data/log data/opta.json
+            git commit -m "Prediction log $today" && git push || true
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
